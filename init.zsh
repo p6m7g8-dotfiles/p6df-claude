@@ -17,13 +17,14 @@ p6df::modules::claude::deps() {
 #
 # Function: p6df::modules::claude::env::init()
 #
-#  Environment:	 DISABLE_ERROR_REPORTING DISABLE_TELEMETRY
+#  Environment:	 DISABLE_ERROR_REPORTING DISABLE_TELEMETRY HOME P6_DFZ_CLAUDE_SANDBOX_DIR
 #>
 ######################################################################
 p6df::modules::claude::env::init() {
   local _module="$1"
   local _dir="$2"
 
+  p6_env_export "P6_DFZ_CLAUDE_SANDBOX_DIR" "${P6_DFZ_CLAUDE_SANDBOX_DIR:-$HOME/.claude-sandboxes}" # Per-sandbox claude config dirs.
   p6df::modules::claude::sandboxes::init
 
   # Recommended (changed)
