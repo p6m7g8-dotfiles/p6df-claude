@@ -52,6 +52,19 @@ via `profile::on` / `profile::off`.
 - `p6df::modules::claudecode::vscodes::config()`
 - `str str = p6df::modules::claudecode::prompt::mod()`
 
+##### p6df-claudecode/lib/sandbox.sh
+
+- `p6df::modules::claude::sandbox::config_dir([sandbox_name=$P6_DFZ_CLAUDE_SANDBOX_NAME])`
+- `p6df::modules::claude::sandbox::create()`
+- `p6df::modules::claude::sandbox::dir([sandbox_name=$P6_DFZ_CLAUDE_SANDBOX_NAME])`
+- `p6df::modules::claude::sandbox::runner()`
+- `p6df::modules::claude::sandbox::select()`
+- `p6df::modules::claude::sandbox::settings_file()`
+
+##### p6df-claudecode/lib/sandboxes.sh
+
+- `p6df::modules::claude::sandboxes::init()`
+
 ## Hierarchy
 
 ```text
