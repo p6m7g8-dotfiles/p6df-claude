@@ -101,7 +101,7 @@ echo ""
 
 # --- 6. config.json readable ---
 echo "## 6. Config"
-if python3 -c "import json; json.loads(open('$SUPERVISOR_DIR/config.json').read()); print('ok')" 2>/dev/null | grep -q ok; then
+if grep -q ok < <(python3 -c "import json; json.loads(open('$SUPERVISOR_DIR/config.json').read()); print('ok')" 2>/dev/null); then
     echo "  PASS: config.json valid JSON"
     PASS=$((PASS + 1))
 else
