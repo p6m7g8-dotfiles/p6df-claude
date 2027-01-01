@@ -34,7 +34,7 @@ if [ ${#MISSING[@]} -gt 0 ]; then
   # Check for intentional staged changes before restoring
   STAGED=$(git -C "$REPO" diff --name-only HEAD -- "share/.claude/" 2>/dev/null)
   for f in "${MISSING[@]}"; do
-    if echo "$STAGED" | grep -q "^${f}$"; then
+    if grep -q "^${f}$" <<< "$STAGED"; then
       continue  # Intentionally modified — skip
     fi
     git -C "$REPO" checkout HEAD -- "$f" 2>/dev/null && log "file_restored" "$f" || true

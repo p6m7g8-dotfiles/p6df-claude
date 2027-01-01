@@ -60,8 +60,8 @@ fi
 
 # ── 2. Make scripts executable ───────────────────────────────────────────────
 log "Setting permissions..."
-find "${SOURCE}/hooks" -name "*.py" -o -name "*.sh" | xargs chmod +x 2>/dev/null || true
-find "${SOURCE}/supervisor" -name "*.py" -o -name "*.sh" | xargs chmod +x 2>/dev/null || true
+find "${SOURCE}/hooks" \( -name "*.py" -o -name "*.sh" \) -print0 | xargs -0 chmod +x 2>/dev/null || true
+find "${SOURCE}/supervisor" \( -name "*.py" -o -name "*.sh" \) -print0 | xargs -0 chmod +x 2>/dev/null || true
 
 # ── 3. Symlinks ───────────────────────────────────────────────────────────────
 log "Installing symlinks..."
@@ -80,7 +80,11 @@ if [[ "$(uname -s)" == "Darwin" ]]; then
     sed "s|__HOME__|${HOME}|g" "$tmpl" > "$plist"
     # Unload first to avoid "already loaded" error
     launchctl unload "$plist" 2>/dev/null || true
-    launchctl load "$plist" 2>/dev/null && log "Loaded plist: $label" || warn "Could not load plist: $label"
+    if launchctl load "$plist" 2>/dev/null; then
+      log "Loaded plist: $label"
+    else
+      warn "Could not load plist: $label"
+    fi
   done
 fi
 
@@ -93,19 +97,19 @@ if command -v crontab &>/dev/null; then
   current_cron=$(crontab -l 2>/dev/null || echo "")
   new_cron="$current_cron"
 
-  if ! echo "$current_cron" | grep -q "cron-check.sh"; then
+  if ! grep -q "cron-check.sh" <<< "$current_cron"; then
     new_cron="${new_cron}"$'\n'"* * * * * bash ${CRON_SCRIPT} 2>/dev/null"
     log "Added cron: cron-check.sh (every minute)"
   fi
-  if ! echo "$current_cron" | grep -q "chain-watchdog.sh"; then
+  if ! grep -q "chain-watchdog.sh" <<< "$current_cron"; then
     new_cron="${new_cron}"$'\n'"*/5 * * * * bash ${CHAIN_SCRIPT} 2>/dev/null"
     log "Added cron: chain-watchdog.sh (every 5 minutes)"
   fi
-  if ! echo "$current_cron" | grep -q "config-recovery.sh"; then
+  if ! grep -q "config-recovery.sh" <<< "$current_cron"; then
     new_cron="${new_cron}"$'\n'"*/10 * * * * bash ${SUPERVISOR_DIR}/config-recovery.sh 2>/dev/null"
     log "Added cron: config-recovery.sh (every 10 minutes)"
   fi
-  if ! echo "$current_cron" | grep -q "version-guard.sh"; then
+  if ! grep -q "version-guard.sh" <<< "$current_cron"; then
     new_cron="${new_cron}"$'\n'"0 8 * * * bash ${SUPERVISOR_DIR}/version-guard.sh 2>/dev/null"
     log "Added cron: version-guard.sh (daily at 08:00)"
   fi
@@ -139,8 +143,11 @@ fi
 if [[ "$(uname -s)" == "Darwin" ]] && command -v security &>/dev/null; then
   if ! security find-generic-password -a claude -s anthropic -w &>/dev/null; then
     if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
-      security add-generic-password -a claude -s anthropic -w "${ANTHROPIC_API_KEY}" 2>/dev/null && \
-        log "API key stored in macOS Keychain" || warn "Could not store key in Keychain"
+      if security add-generic-password -a claude -s anthropic -w "${ANTHROPIC_API_KEY}" 2>/dev/null; then
+        log "API key stored in macOS Keychain"
+      else
+        warn "Could not store key in Keychain"
+      fi
     else
       warn "ANTHROPIC_API_KEY not set — Keychain storage skipped (Layer J)"
     fi
@@ -159,7 +166,11 @@ for py in "${HOME}/.claude/hooks/"*.py; do
     ERRORS=$((ERRORS + 1))
   fi
 done
-[ "$ERRORS" -eq 0 ] && log "All hooks compile OK ✓" || err "${ERRORS} hook compile error(s)"
+if [ "$ERRORS" -eq 0 ]; then
+  log "All hooks compile OK ✓"
+else
+  err "${ERRORS} hook compile error(s)"
+fi
 
 # ── 9. Start supervisor daemons ───────────────────────────────────────────────
 log "Starting supervisor daemons..."
